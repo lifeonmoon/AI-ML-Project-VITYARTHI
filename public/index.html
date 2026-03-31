@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stock Analysis Dashboard | ML-Powered Predictions</title>
+  <meta name="description" content="Interactive stock analysis dashboard with technical indicators and ML-based next-day trend prediction for any publicly traded stock." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:          #000000;
+      --bg-elevated: #1c1c1e;
+      --bg-glass:    rgba(28,28,30,0.72);
+      --bg-glass2:   rgba(44,44,46,0.5);
+      --border:      rgba(255,255,255,0.08);
+      --border-hover:rgba(255,255,255,0.15);
+      --text:        #f5f5f7;
+      --text-secondary: rgba(255,255,255,0.55);
+      --text-tertiary:  rgba(255,255,255,0.35);
+      --blue:        #0a84ff;
+      --green:       #30d158;
+      --red:         #ff453a;
+      --orange:      #ff9f0a;
+      --purple:      #bf5af2;
+      --teal:        #64d2ff;
+      --radius:      16px;
+      --radius-sm:   12px;
+      --radius-xs:   8px;
+    }
+
+    html { scroll-behavior: smooth; -webkit-font-smoothing: antialiased; }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── Ambient background ─────────────────────────────────────────────── */
+    body::before {
+      content: '';
+      position: fixed;
+      top: -40%; left: -20%;
+      width: 80%; height: 80%;
+      background: radial-gradient(circle, rgba(10,132,255,0.08) 0%, transparent 65%);
+      pointer-events: none;
+      z-index: 0;
+    }
+    body::after {
+      content: '';
+      position: fixed;
+      bottom: -30%; right: -20%;
+      width: 70%; height: 70%;
+      background: radial-gradient(circle, rgba(191,90,242,0.06) 0%, transparent 65%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ── Header ─────────────────────────────────────────────────────────── */
+    header {
+      position: relative;
+      z-index: 1;
+      text-align: center;
+      padding: 72px 24px 48px;
+      max-width: 680px;
+      margin: 0 auto;
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      color: var(--blue);
+      margin-bottom: 20px;
+    }
+    .eyebrow::before {
+      content: '';
+      width: 6px; height: 6px;
+      background: var(--blue);
+      border-radius: 50%;
+      box-shadow: 0 0 8px var(--blue);
+    }
+    h1 {
+      font-size: clamp(32px, 6vw, 56px);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.08;
+      color: var(--text);
+    }
+    h1 span {
+      background: linear-gradient(135deg, var(--blue), var(--purple));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .subtitle {
+      margin-top: 16px;
+      color: var(--text-secondary);
+      font-size: 17px;
+      font-weight: 400;
+      line-height: 1.55;
+      letter-spacing: -0.01em;
+    }
+
+    /* ── Main layout ─────────────────────────────────────────────────────── */
+    main {
+      position: relative;
+      z-index: 1;
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 0 24px 96px;
+    }
+
+    /* ── Search bar ──────────────────────────────────────────────────────── */
+    .search-wrap {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      margin-bottom: 56px;
+    }
+    #tickerInput {
+      width: 280px;
+      background: var(--bg-glass);
+      backdrop-filter: blur(40px);
+      -webkit-backdrop-filter: blur(40px);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 500;
+      padding: 14px 20px;
+      border-radius: var(--radius-sm);
+      outline: none;
+      transition: border-color .3s, box-shadow .3s;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+    }
+    #tickerInput::placeholder {
+      text-transform: none;
+      letter-spacing: 0;
+      color: var(--text-tertiary);
+      font-weight: 400;
+    }
+    #tickerInput:focus {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(10,132,255,0.15);
+    }
+    #analyzeBtn {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--blue);
+      color: #fff;
+      border: none;
+      padding: 14px 28px;
+      border-radius: var(--radius-sm);
+      font-size: 15px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all .2s ease;
+      white-space: nowrap;
+      letter-spacing: -0.01em;
+    }
+    #analyzeBtn:hover {
+      background: #409cff;
+      transform: scale(1.02);
+    }
+    #analyzeBtn:active { transform: scale(0.98); }
+    #analyzeBtn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+    /* Spinner */
+    .spinner {
+      width: 16px; height: 16px;
+      border: 2px solid rgba(255,255,255,0.25);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin .65s linear infinite;
+      display: none;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Error banner ────────────────────────────────────────────────────── */
+    #errorBanner {
+      display: none;
+      background: rgba(255,69,58,0.1);
+      border: 1px solid rgba(255,69,58,0.2);
+      color: var(--red);
+      padding: 14px 20px;
+      border-radius: var(--radius-sm);
+      margin-bottom: 24px;
+      font-size: 14px;
+      font-weight: 500;
+      text-align: center;
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+    }
+
+    /* ── Results area ────────────────────────────────────────────────────── */
+    #results { display: none; animation: fadeUp .5s cubic-bezier(0.25, 0.46, 0.45, 0.94) both; }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .section-label {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      margin-bottom: 20px;
+    }
+
+    /* ── Stat cards ──────────────────────────────────────────────────────── */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 40px;
+    }
+    @media (max-width: 720px) {
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    .card {
+      background: var(--bg-glass);
+      backdrop-filter: blur(40px);
+      -webkit-backdrop-filter: blur(40px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      transition: border-color .3s, transform .25s;
+    }
+    .card:hover {
+      border-color: var(--border-hover);
+      transform: translateY(-2px);
+    }
+    .card-label {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-tertiary);
+      margin-bottom: 10px;
+      letter-spacing: 0.02em;
+    }
+    .card-value {
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1;
+    }
+    .card-value.blue   { color: var(--blue); }
+    .card-value.green  { color: var(--green); }
+    .card-value.red    { color: var(--red); }
+    .card-value.purple { color: var(--purple); }
+    .card-value.teal   { color: var(--teal); }
+    .card-sub {
+      margin-top: 6px;
+      font-size: 11px;
+      color: var(--text-tertiary);
+      font-weight: 400;
+    }
+
+    /* ── Prediction panel ────────────────────────────────────────────────── */
+    .prediction-card {
+      background: var(--bg-glass);
+      backdrop-filter: blur(40px);
+      -webkit-backdrop-filter: blur(40px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px;
+      display: flex;
+      align-items: center;
+      gap: 28px;
+      margin-bottom: 40px;
+      flex-wrap: wrap;
+      transition: border-color .3s;
+    }
+    .prediction-card:hover { border-color: var(--border-hover); }
+    .pred-icon {
+      width: 56px; height: 56px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      flex-shrink: 0;
+    }
+    .pred-icon.up   { background: rgba(48,209,88,0.12); }
+    .pred-icon.down { background: rgba(255,69,58,0.12); }
+    .pred-info { flex-shrink: 0; }
+    .pred-label {
+      font-size: 12px;
+      color: var(--text-tertiary);
+      font-weight: 500;
+      margin-bottom: 4px;
+    }
+    .pred-value {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .pred-value.up   { color: var(--green); }
+    .pred-value.down { color: var(--red); }
+    .confidence-wrap { flex: 1; min-width: 220px; }
+    .confidence-header {
+      font-size: 12px;
+      color: var(--text-tertiary);
+      font-weight: 500;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .confidence-header .pct { color: var(--text); font-weight: 600; }
+    .confidence-track {
+      height: 6px;
+      background: rgba(255,255,255,0.06);
+      border-radius: 100px;
+      overflow: hidden;
+    }
+    .confidence-fill {
+      height: 100%;
+      border-radius: 100px;
+      background: linear-gradient(90deg, var(--blue), var(--purple));
+      transition: width 1.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .threshold-note {
+      font-size: 11px;
+      color: var(--text-tertiary);
+      margin-top: 10px;
+      line-height: 1.4;
+    }
+
+    /* ── Chart ───────────────────────────────────────────────────────────── */
+    .chart-card {
+      background: var(--bg-glass);
+      backdrop-filter: blur(40px);
+      -webkit-backdrop-filter: blur(40px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 8px 0;
+      margin-bottom: 40px;
+      overflow: hidden;
+      transition: border-color .3s;
+    }
+    .chart-card:hover { border-color: var(--border-hover); }
+    #chartContainer { width: 100%; height: 460px; }
+
+    /* ── Download row ────────────────────────────────────────────────────── */
+    .dl-row { display: flex; justify-content: flex-end; }
+    #dlBtn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-glass);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 10px 20px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: all .25s;
+    }
+    #dlBtn:hover {
+      background: var(--bg-glass2);
+      border-color: var(--border-hover);
+      color: var(--text);
+    }
+
+    /* ── Footer ──────────────────────────────────────────────────────────── */
+    footer {
+      position: relative;
+      z-index: 1;
+      text-align: center;
+      color: var(--text-tertiary);
+      font-size: 12px;
+      padding: 32px 24px;
+      font-weight: 400;
+      letter-spacing: -0.01em;
+    }
+    footer a {
+      color: var(--text-secondary);
+      text-decoration: none;
+    }
+    footer a:hover { color: var(--text); }
+
+    /* ── Responsive ──────────────────────────────────────────────────────── */
+    @media (max-width: 600px) {
+      .search-wrap { flex-direction: column; align-items: stretch; }
+      #tickerInput { width: 100%; }
+      .prediction-card { gap: 20px; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="eyebrow">ML-Powered</div>
+    <h1>Stock <span>Analysis</span><br>Dashboard</h1>
+    <p class="subtitle">Real-time technical indicators and machine learning predictions for any publicly traded stock.</p>
+  </header>
+
+  <main>
+    <!-- Search -->
+    <div class="search-wrap">
+      <input id="tickerInput" type="text" placeholder="Enter ticker…" maxlength="10" value="AAPL" autocomplete="off" />
+      <button id="analyzeBtn" onclick="runAnalysis()">
+        <span class="spinner" id="spinner"></span>
+        <span id="btnText">Analyze</span>
+      </button>
+    </div>
+
+    <!-- Error -->
+    <div id="errorBanner"></div>
+
+    <!-- Results -->
+    <div id="results">
+
+      <!-- Stats -->
+      <p class="section-label">Overview</p>
+      <div class="stats-grid">
+        <div class="card">
+          <div class="card-label">Current Price</div>
+          <div class="card-value blue" id="statPrice">—</div>
+          <div class="card-sub">USD</div>
+        </div>
+        <div class="card">
+          <div class="card-label">Total Return</div>
+          <div class="card-value" id="statReturn">—</div>
+          <div class="card-sub">Since Jan 2018</div>
+        </div>
+        <div class="card">
+          <div class="card-label">Volatility</div>
+          <div class="card-value purple" id="statVol">—</div>
+          <div class="card-sub">Daily std deviation (%)</div>
+        </div>
+        <div class="card">
+          <div class="card-label">Model Accuracy</div>
+          <div class="card-value teal" id="statAcc">—</div>
+          <div class="card-sub">Held-out test data</div>
+        </div>
+      </div>
+
+      <!-- Prediction -->
+      <p class="section-label">Prediction</p>
+      <div class="prediction-card">
+        <div class="pred-icon" id="predIconWrap">
+          <span id="predIcon">—</span>
+        </div>
+        <div class="pred-info">
+          <div class="pred-label">Next Day Direction</div>
+          <div class="pred-value" id="predValue">—</div>
+        </div>
+        <div class="confidence-wrap">
+          <div class="confidence-header">
+            <span>Confidence</span>
+            <span class="pct" id="confLabel">0%</span>
+          </div>
+          <div class="confidence-track">
+            <div class="confidence-fill" id="confFill" style="width:0%"></div>
+          </div>
+          <p class="threshold-note">Predicts UP only when confidence exceeds 60%.</p>
+        </div>
+      </div>
+
+      <!-- Chart -->
+      <p class="section-label">Price Chart</p>
+      <div class="chart-card">
+        <div id="chartContainer"></div>
+      </div>
+
+      <!-- Download -->
+      <div class="dl-row">
+        <button id="dlBtn" onclick="downloadCSV()">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 1v9m0 0L4 7m3 3l3-3M1 12h12"/></svg>
+          Export CSV
+        </button>
+      </div>
+
+    </div><!-- /results -->
+  </main>
+
+  <footer>
+    Stock Analysis Dashboard · Not financial advice
+  </footer>
+
+  <script>
+    let lastData = null;
+
+    document.getElementById('tickerInput').addEventListener('keydown', e => {
+      if (e.key === 'Enter') runAnalysis();
+    });
+
+    async function runAnalysis() {
+      const ticker = document.getElementById('tickerInput').value.trim().toUpperCase();
+      if (!ticker) return;
+
+      setLoading(true);
+      hideError();
+      document.getElementById('results').style.display = 'none';
+
+      try {
+        const res = await fetch(`/api/analyze?ticker=${encodeURIComponent(ticker)}`);
+        const data = await res.json();
+
+        if (!res.ok) {
+          showError(data.detail || 'Something went wrong. Please try again.');
+          return;
+        }
+
+        lastData = data;
+        renderResults(data);
+      } catch (err) {
+        showError('Unable to reach the analysis API. Check your connection.');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    function renderResults(d) {
+      // Stats
+      document.getElementById('statPrice').textContent =
+        `$${d.current_price.toLocaleString('en-US', { minimumFractionDigits: 2 })}`;
+
+      const ret = d.total_return;
+      const retEl = document.getElementById('statReturn');
+      retEl.textContent = `${ret >= 0 ? '+' : ''}${ret.toFixed(2)}%`;
+      retEl.className = `card-value ${ret >= 0 ? 'green' : 'red'}`;
+
+      document.getElementById('statVol').textContent = `${d.volatility.toFixed(2)}%`;
+      document.getElementById('statAcc').textContent =
+        d.accuracy !== null ? `${d.accuracy.toFixed(1)}%` : '—';
+
+      // Prediction
+      const up = d.prediction === 'UP';
+      document.getElementById('predIcon').textContent = up ? '↑' : '↓';
+      const iconWrap = document.getElementById('predIconWrap');
+      iconWrap.className = `pred-icon ${up ? 'up' : 'down'}`;
+
+      const pv = document.getElementById('predValue');
+      pv.textContent = up ? 'Bullish' : 'Bearish';
+      pv.className = `pred-value ${up ? 'up' : 'down'}`;
+
+      const pct = (d.confidence * 100).toFixed(1);
+      document.getElementById('confLabel').textContent = `${pct}%`;
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          document.getElementById('confFill').style.width = `${pct}%`;
+        });
+      });
+
+      // Chart
+      renderChart(d);
+
+      // Show
+      const resultsEl = document.getElementById('results');
+      resultsEl.style.display = 'block';
+      resultsEl.style.animation = 'none';
+      resultsEl.offsetHeight;
+      resultsEl.style.animation = '';
+    }
+
+    function renderChart(d) {
+      const candlestick = {
+        type: 'candlestick',
+        x: d.dates,
+        open: d.open,
+        high: d.high,
+        low: d.low,
+        close: d.close,
+        name: d.ticker,
+        increasing: { line: { color: '#30d158', width: 1 }, fillcolor: 'rgba(48,209,88,0.8)' },
+        decreasing: { line: { color: '#ff453a', width: 1 }, fillcolor: 'rgba(255,69,58,0.8)' },
+      };
+
+      const sma10 = {
+        type: 'scatter',
+        x: d.dates,
+        y: d.ma10,
+        name: 'SMA 10',
+        line: { color: 'rgba(10,132,255,0.7)', width: 1.5 },
+        hovertemplate: 'SMA 10: $%{y:.2f}<extra></extra>',
+      };
+
+      const ema20 = {
+        type: 'scatter',
+        x: d.dates,
+        y: d.ema20,
+        name: 'EMA 20',
+        line: { color: 'rgba(191,90,242,0.6)', width: 1.5, dash: 'dot' },
+        hovertemplate: 'EMA 20: $%{y:.2f}<extra></extra>',
+      };
+
+      const layout = {
+        paper_bgcolor: 'transparent',
+        plot_bgcolor: 'transparent',
+        font: { family: 'Inter, -apple-system, sans-serif', color: 'rgba(255,255,255,0.45)', size: 11 },
+        xaxis: {
+          rangeslider: { visible: false },
+          gridcolor: 'rgba(255,255,255,0.04)',
+          linecolor: 'rgba(255,255,255,0.04)',
+          tickfont: { size: 10 },
+          type: 'date',
+        },
+        yaxis: {
+          gridcolor: 'rgba(255,255,255,0.04)',
+          linecolor: 'rgba(255,255,255,0.04)',
+          tickprefix: '$',
+          tickfont: { size: 10 },
+          side: 'right',
+        },
+        legend: {
+          bgcolor: 'rgba(28,28,30,0.8)',
+          bordercolor: 'rgba(255,255,255,0.06)',
+          borderwidth: 1,
+          font: { size: 11, color: 'rgba(255,255,255,0.6)' },
+          x: 0.01, y: 0.99,
+          xanchor: 'left', yanchor: 'top',
+        },
+        margin: { l: 12, r: 64, t: 16, b: 36 },
+        hovermode: 'x unified',
+      };
+
+      Plotly.newPlot('chartContainer', [candlestick, sma10, ema20], layout, {
+        responsive: true,
+        displayModeBar: true,
+        modeBarButtonsToRemove: ['lasso2d', 'select2d'],
+        displaylogo: false,
+      });
+    }
+
+    function downloadCSV() {
+      if (!lastData) return;
+      const d = lastData;
+      const rows = [['Date', 'Open', 'High', 'Low', 'Close', 'MA10', 'EMA20']];
+      for (let i = 0; i < d.dates.length; i++) {
+        rows.push([d.dates[i], d.open[i], d.high[i], d.low[i], d.close[i], d.ma10[i], d.ema20[i]]);
+      }
+      const csv = rows.map(r => r.join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const url = URL.createObjectURL(blob);
+      const a = Object.assign(document.createElement('a'), { href: url, download: `${d.ticker}_analysis.csv` });
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function setLoading(on) {
+      document.getElementById('spinner').style.display = on ? 'block' : 'none';
+      document.getElementById('btnText').textContent = on ? 'Analyzing…' : 'Analyze';
+      document.getElementById('analyzeBtn').disabled = on;
+    }
+
+    function showError(msg) {
+      const el = document.getElementById('errorBanner');
+      el.textContent = msg;
+      el.style.display = 'block';
+    }
+
+    function hideError() {
+      document.getElementById('errorBanner').style.display = 'none';
+    }
+  </script>
+</body>
+</html>
