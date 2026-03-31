@@ -1,10 +1,14 @@
 # ML-Based Stock Trend Prediction System — Project Report
 
-**Developer:** Aaryaman Chanda
-**Repository:** [github.com/aaryamanchanda/stock-ml-predictor](https://github.com/aaryamanchanda/stock-ml-predictor)
+**Developer:** Prisha Chaturvedi
+
+**Repository:** [github.com/lifeonmoon/stock-ml-predictor](https://github.com/lifeonmoon/AI-ML-Project-VITYARTHI/)
+
 **Live Demo:** [stock-ml-predictor.vercel.app](https://stock-ml-predictor.vercel.app)
+
 **Report Date:** March 2026
-**Language:** Python (100%)
+
+**Language:** Python and its libraries
 
 ---
 
@@ -13,8 +17,8 @@
 | Field | Details |
 |---|---|
 | Project Title | ML-Based Stock Trend Prediction System |
-| Developer | Aaryaman Chanda |
-| Repository | github.com/aaryamanchanda/stock-ml-predictor |
+| Developer | Prisha Chaturvedi |
+| Repository | https://github.com/lifeonmoon/AI-ML-Project-VITYARTHI/ |
 | Language | Python (100%) |
 | Purpose | Educational / Internship Portfolio Demonstration |
 | Deployment | Vercel (Serverless Python + Static Frontend) |
